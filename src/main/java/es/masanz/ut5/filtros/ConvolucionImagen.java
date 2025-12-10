@@ -11,17 +11,25 @@ public class ConvolucionImagen {
     public static void main(String[] args) {
         try {
             // cargamos en memoria la imagen entrada.png (sirven png, jpg y alguno mas)
-            BufferedImage imagenOriginal = ImageIO.read(new File("pokeball.png"));
+            BufferedImage imagenOriginal = ImageIO.read(new File("entrada.png"));
             // El kernel o filtro SIEMPRE tiene que ser impar, por que crees?
             double[][] filtro = {
-                    {-1, -1, -1},
-                    {-1,  8, -1},
-                    {-1, -1, -1}
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121},
+                    {1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121, 1.0/121}
             };
 
             BufferedImage filtrada = aplicarConvolucion(imagenOriginal, filtro);
             // creamos la nueva imagen en disco
-            ImageIO.write(filtrada, "png", new File("pokeball_modificada.png"));
+            ImageIO.write(filtrada, "png", new File("entrada_desenf_modificada.png"));
             // mensaje de que hemos terminado
             System.out.println("Convolucion aplicada!");
         } catch (IOException e) {
@@ -41,26 +49,32 @@ public class ConvolucionImagen {
                 totalPixelesAlto,
                 BufferedImage.TYPE_INT_RGB
         );
-        // Ejemplo de como obtener un pixel concreto de la imagen
-        int pixelX = 0;
-        int pixelY = 0;
-        Color c = new Color(imagenOriginal.getRGB(pixelX, pixelY));
-        // cogemos el valor de cada color en el pixel dado, tendra un valor de 0-255
-        double pixelRojo = c.getRed();
-        double pixelVerde = c.getGreen();
-        double pixelAzul = c.getBlue();
-        // Ahora podemos manipular el color del pixel cambiando esos valores, por ejemplo:
-        pixelRojo = pixelRojo - 50;
-        pixelVerde = pixelVerde + 100;
-        pixelAzul = pixelAzul - 25;
-        // Nos aseguramos de que no nos pasamos de los valores del 0 al 255
-        int r = (int)Math.max(0, Math.min(255, pixelRojo));
-        int g = (int)Math.max(0, Math.min(255, pixelVerde));
-        int b = (int)Math.max(0, Math.min(255, pixelAzul));
-        // Y ahora genero el pixel otra vez con los colores manipulados
-        Color nuevoColor = new Color(r, g, b);
-        // Y finalmente coloco ese pixel en la nueva imagen que estamos generando
-        imagenQueVamosAGenerar.setRGB(pixelX, pixelY, nuevoColor.getRGB());
+        int posFixelMedioFiltroCol = filtro[0].length / 2;
+        int posFixelMedioFiltroFila = filtro.length / 2;
+        for (int x = 0 + posFixelMedioFiltroCol; x < totalPixelesAncho - posFixelMedioFiltroCol; x++) {
+            for (int y = 0 + posFixelMedioFiltroFila; y < totalPixelesAlto - posFixelMedioFiltroFila; y++) {
+                double pixelAlrededorRojo = 0;
+                double pixelAlrededorVerde = 0;
+                double pixelAlrededorAzul = 0;
+                for (int filaFiltro = 0; filaFiltro < filtro.length; filaFiltro++) {
+                    for (int colFiltro = 0; colFiltro < filtro[0].length; colFiltro++) {
+                        double numFiltro = filtro[filaFiltro][colFiltro];
+                        int distanciaFilas = filaFiltro - posFixelMedioFiltroFila;
+                        int distanciaCols = colFiltro - posFixelMedioFiltroCol;
+                        Color pixelAlrededor = new Color(imagenOriginal.getRGB(x - distanciaCols, y - distanciaFilas));
+                        pixelAlrededorRojo += pixelAlrededor.getRed() * numFiltro;
+                        pixelAlrededorVerde += pixelAlrededor.getGreen() * numFiltro;
+                        pixelAlrededorAzul += pixelAlrededor.getBlue() * numFiltro;
+
+                    }
+                }
+                int r = (int)Math.max(0, Math.min(255, pixelAlrededorRojo));
+                int g = (int)Math.max(0, Math.min(255, pixelAlrededorVerde));
+                int b = (int)Math.max(0, Math.min(255, pixelAlrededorAzul));
+                Color nuevoColor = new Color(r, g, b);
+                imagenQueVamosAGenerar.setRGB(x, y, nuevoColor.getRGB());
+            }
+        }
         // listo, imagen manipulada y ya la podemos devolver
         return imagenQueVamosAGenerar;
     }
